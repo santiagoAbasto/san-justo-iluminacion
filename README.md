@@ -19,17 +19,17 @@
 
 <img src="docs/readme/divider.svg" alt="" width="100%">
 
-## 📑 Contenido
+## <img src="docs/readme/ic-indice.svg" width="24" height="24" alt=""> Contenido
 
 - [El problema](#-el-problema)
 - [La solución](#-la-solución)
 - [Funcionalidades](#-funcionalidades)
-- [Arquitectura](#️-arquitectura)
+- [Arquitectura](#-arquitectura)
 - [Flujos de trabajo](#-flujos-de-trabajo)
-- [Modelo de datos](#️-modelo-de-datos)
+- [Modelo de datos](#-modelo-de-datos)
 - [Criterios y decisiones](#-criterios-y-decisiones)
 - [Stack](#-stack)
-- [Estructura del repo](#️-estructura-del-repo)
+- [Estructura del repo](#-estructura-del-repo)
 - [Puesta en marcha](#-puesta-en-marcha)
 - [Pruebas y calidad](#-pruebas-y-calidad)
 - [Despliegue](#-despliegue)
@@ -38,11 +38,11 @@
 
 <img src="docs/readme/divider.svg" alt="" width="100%">
 
-## 🧩 El problema
+## <img src="docs/readme/ic-problema.svg" width="24" height="24" alt=""> El problema
 
 Una tienda de iluminación con mucho catálogo (líneas, espacios, usos, ambientes y colores) necesita que el cliente encuentre el producto correcto sin recorrer páginas, y que los clientes con cuenta compren con sus precios y condiciones. Cuando los precios, las listas y los pedidos viven en planillas, cada cambio es manual y se repite en varios lugares.
 
-## 💡 La solución
+## <img src="docs/readme/ic-solucion.svg" width="24" height="24" alt=""> La solución
 
 San Justo Iluminación es un sitio con catálogo filtrado por espacio, uso, línea, ambiente y código, más una zona privada donde los clientes registrados arman pedidos con sus listas de precios. El panel administrativo mantiene el catálogo, los contenidos y los datos comerciales, e importa productos, precios y clientes desde Excel en segundo plano.
 
@@ -52,7 +52,7 @@ Roles que usa el sistema:
 - **Cliente registrado**: accede a la zona privada, arma su carrito, confirma pedidos, ve listas de precios e información de pago.
 - **Administrador**: guard propio (`admin`), gestiona catálogo, contenidos y datos comerciales, y ejecuta importaciones.
 
-## ✨ Funcionalidades
+## <img src="docs/readme/ic-funcionalidades.svg" width="24" height="24" alt=""> Funcionalidades
 
 **Sitio público**
 - Catálogo paginado con filtros por espacio, uso, línea, ambiente y código; filtros dependientes por JSON.
@@ -72,7 +72,7 @@ Roles que usa el sistema:
 - Gestión de productos, imágenes, colores, líneas, espacios, usos, ambientes, marcas y contenidos.
 - Importación desde Excel de productos, clientes, vendedores, ofertas, precios y puntos de venta, procesada con colas.
 
-## 🏗️ Arquitectura
+## <img src="docs/readme/ic-arquitectura.svg" width="24" height="24" alt=""> Arquitectura
 
 <p align="center">
   <img src="docs/readme/flujo.svg" alt="Cómo se hace un pedido: carrito, validación, persistencia, correo y panel" width="100%">
@@ -97,7 +97,7 @@ flowchart TB
     C --> ST["Disco público<br/>imágenes y archivos"]
 ```
 
-## 🔄 Flujos de trabajo
+## <img src="docs/readme/ic-flujos.svg" width="24" height="24" alt=""> Flujos de trabajo
 
 **Confirmación de un pedido**
 
@@ -126,7 +126,7 @@ flowchart LR
     P --> R["Resultado visible<br/>en el panel"]
 ```
 
-## 🗃️ Modelo de datos
+## <img src="docs/readme/ic-datos.svg" width="24" height="24" alt=""> Modelo de datos
 
 ```mermaid
 erDiagram
@@ -145,7 +145,7 @@ erDiagram
 
 Las migraciones definen claves foráneas y borrado en cascada para imágenes y tablas pivote. La revisión no observó auditoría de cambios ni aislamiento por tenant.
 
-## 🧭 Criterios y decisiones
+## <img src="docs/readme/ic-criterios.svg" width="24" height="24" alt=""> Criterios y decisiones
 
 | Decisión | Por qué |
 |---|---|
@@ -156,7 +156,7 @@ Las migraciones definen claves foráneas y borrado en cascada para imágenes y t
 | reCAPTCHA en formularios públicos | Frena el spam en contacto y postulaciones. |
 | Build compilado publicado en `public/build` (no versionado como fuente) | El hosting no siempre tiene Node; el build se compila localmente y se sube completo. |
 
-## 🧱 Stack
+## <img src="docs/readme/ic-stack.svg" width="24" height="24" alt=""> Stack
 
 | Capa | Tecnología | Versión (composer.json / package.json) |
 |---|---|---|
@@ -169,7 +169,7 @@ Las migraciones definen claves foráneas y borrado en cascada para imágenes y t
 | Protección de formularios | `google/recaptcha` | ^1.3 |
 | Pruebas | Pest · PHPUnit | Pest ^3.8 |
 
-## 🗂️ Estructura del repo
+## <img src="docs/readme/ic-estructura.svg" width="24" height="24" alt=""> Estructura del repo
 
 ```text
 app/
@@ -191,7 +191,7 @@ docs/production/        documentación de catálogo, rendimiento y newsletter
 docs/readme/            assets de este README (SVG)
 ```
 
-## 🚀 Puesta en marcha
+## <img src="docs/readme/ic-arranque.svg" width="24" height="24" alt=""> Puesta en marcha
 
 Requisitos: **PHP 8.2 o superior**, **Composer**, **Node.js con npm** y una base de datos compatible (el ejemplo de entorno usa MySQL).
 
@@ -211,7 +211,7 @@ Variables de entorno (nombres, sin valores): `APP_*`, `DB_*`, `MAIL_*` y las cla
 
 > Nota del repositorio: la migración original tiene comentada la creación de `users`; la migración `2026_09_14_000000_create_users_table_when_missing.php` crea un esquema compatible solo si la tabla falta.
 
-## 🧪 Pruebas y calidad
+## <img src="docs/readme/ic-pruebas.svg" width="24" height="24" alt=""> Pruebas y calidad
 
 - Pest (unitarias y feature) sobre SQLite en memoria, según `phpunit.xml`. Cubren autenticación, recuperación y confirmación de contraseña, verificación de correo, dashboard, perfil, filtros públicos, miniaturas del catálogo y popup de newsletter.
 - Última ejecución documentada en el repositorio (2 de octubre de 2026): `php artisan test` con **41 pruebas y 144 aserciones** en verde. No se volvió a ejecutar en esta revisión.
@@ -219,13 +219,13 @@ Variables de entorno (nombres, sin valores): `APP_*`, `DB_*`, `MAIL_*` y las cla
 - La configuración de tipos de las páginas Inertia antiguas es permisiva; esas comprobaciones no reemplazan una revisión funcional.
 - No hay CI ni pruebas E2E de navegador versionadas.
 
-## 🚢 Despliegue
+## <img src="docs/readme/ic-despliegue.svg" width="24" height="24" alt=""> Despliegue
 
 Las guías de operación están en [`docs/production/`](docs/production) (catálogo, rendimiento y newsletter). Los activos de `public/build` no se versionan como fuente: los cambios en React requieren compilar y publicar el directorio completo, incluido `manifest.json`. Si el hosting no tiene Node.js, se construye localmente y se sube al directorio `build`.
 
 No hay Dockerfile, Compose, pipeline de CI/CD ni configuración cloud en el repositorio. El proveedor de hosting y el proceso de publicación no están documentados aquí.
 
-## 📌 Estado y pendientes
+## <img src="docs/readme/ic-estado.svg" width="24" height="24" alt=""> Estado y pendientes
 
 - **Estado:** el repositorio contiene sitio público, zona privada y panel. El despliegue en producción no se verificó desde el código.
 - **Último commit:** 5 de octubre de 2026 (`FIX FORMULARIO`), rama `main`.
@@ -235,7 +235,7 @@ No hay Dockerfile, Compose, pipeline de CI/CD ni configuración cloud en el repo
   - La configuración de tipos de algunas páginas Inertia es permisiva.
   - El historial reciente muestra ajustes de navegación e idioma; conviene revisar la cobertura de pruebas del catálogo bilingüe.
 
-## 📄 Licencia y autoría
+## <img src="docs/readme/ic-licencia.svg" width="24" height="24" alt=""> Licencia y autoría
 
 Desarrollado por el **Ing. Santiago Abasto**.
 
