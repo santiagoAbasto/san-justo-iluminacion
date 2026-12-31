@@ -61,3 +61,10 @@ Homestead.yaml
 # Archivos accidentales heredados de importaciones/consola
 /as $producto) \{
 /ignados = 0
+
+
+# Memoria, grafo y capturas locales (no van al repo ni al servidor)
+/.playwright-mcp/
+/graphify-out/
+/cerebro/
+/MEMORY.md
