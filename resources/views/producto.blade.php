@@ -157,6 +157,7 @@
                 </div>
 
 
+                @if ($producto->linea)
                 <div class="pt-40 max-sm:pt-20 flex flex-row max-sm:flex-col gap-5 max-sm:gap-4">
                     <div class="flex flex-col gap-3 max-sm:gap-2 w-full">
                         <h2 class="font-semibold text-[32px] max-sm:text-[24px]">
@@ -178,6 +179,7 @@
                         @endif
                     </div>
                 </div>
+                @endif
 
 
 

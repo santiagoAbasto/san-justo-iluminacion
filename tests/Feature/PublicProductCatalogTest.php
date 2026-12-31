@@ -394,3 +394,40 @@ test('a product card opens the exact product even when legacy codes are duplicat
     $response->assertViewHas('producto', fn ($producto) => $producto->is($productoCorrecto));
     $response->assertSee('Versión blanca correcta');
 });
+
+test('array values in catalog filters are ignored instead of failing', function (string $filter) {
+    createUnorderedProductCatalogFilters();
+
+    $response = $this->get('/productos?'.$filter.'[]=1');
+
+    $response->assertOk();
+    $response->assertViewHas('productos', fn ($productos) => $productos->total() === Producto::count());
+})->with(['espacio', 'uso', 'linea', 'ambiente', 'code', 'lang']);
+
+test('an array filter does not discard the valid ones', function () {
+    $filters = createUnorderedProductCatalogFilters();
+
+    $response = $this->get('/productos?uso[]=1&linea='.$filters['linea']['halo']->id);
+
+    $response->assertOk();
+    $response->assertViewHas('productos', fn ($productos) => $productos->pluck('code')->all() === ['CAT-halo']);
+});
+
+test('dependent filter endpoints ignore array values', function (string $url, string $model) {
+    createUnorderedProductCatalogFilters();
+
+    $this->get($url)->assertOk()->assertJsonCount($model::count());
+})->with([
+    'usos' => ['/api/usos-by-espacio?espacio_id[]=1', Uso::class],
+    'ambientes' => ['/api/ambientes-by-linea?linea_id[]=1', Ambiente::class],
+]);
+
+test('a product without a line still shows its page', function (string $lang) {
+    Producto::create(['order' => '1', 'name' => 'Farol suelto', 'code' => 'SIN-LINEA']);
+
+    $response = $this->get('/productos/SIN-LINEA?lang='.$lang);
+
+    $response->assertOk();
+    $response->assertSee('Farol suelto');
+    $response->assertDontSee('h-[651px]', false);
+})->with(['es', 'en']);

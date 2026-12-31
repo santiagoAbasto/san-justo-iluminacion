@@ -70,6 +70,8 @@ class ProductoController extends Controller
 
     public function indexVistaPrevia(Request $request)
     {
+        $this->discardArrayInputs($request, ['espacio', 'uso', 'linea', 'ambiente', 'code', 'lang']);
+
         $metadatos = Metadatos::where('title', 'Productos')->orderBy('id')->first();
 
         // Un mismo uso puede existir para más de un espacio. Algunos productos
@@ -155,6 +157,16 @@ class ProductoController extends Controller
         ]);
     }
 
+    // Una URL manipulada (?uso[]=3) se trata como si ese filtro no viniera.
+    private function discardArrayInputs(Request $request, array $keys): void
+    {
+        foreach ($keys as $key) {
+            if (is_array($request->query($key))) {
+                $request->query->remove($key);
+            }
+        }
+    }
+
     private function publicUsoGroupKey(Uso $uso): string
     {
         $nombreEs = Str::lower(trim((string) $uso->name_es));
@@ -227,6 +239,7 @@ class ProductoController extends Controller
     // Agregar estos métodos para las llamadas AJAX
     public function getUsosByEspacio(Request $request)
     {
+        $this->discardArrayInputs($request, ['espacio_id']);
         $espacioId = $request->get('espacio_id');
 
         if ($espacioId) {
@@ -244,6 +257,7 @@ class ProductoController extends Controller
 
     public function getAmbientesByLinea(Request $request)
     {
+        $this->discardArrayInputs($request, ['linea_id']);
         $lineaId = $request->get('linea_id');
 
         if ($lineaId) {
