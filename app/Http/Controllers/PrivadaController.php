@@ -11,17 +11,19 @@ use App\Models\Pedido;
 use App\Models\PedidoProducto;
 use App\Models\Producto;
 use App\Models\SubCategoria;
-use App\Models\User;
+use App\Support\OrderAccess;
 use Gloudemans\Shoppingcart\Facades\Cart;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 
 class   PrivadaController extends Controller
 {
-    public function carrito()
+    public function carrito(Request $request)
     {
+        $customer = OrderAccess::cartCustomer($request);
         $contacto = Contacto::first();
         $informacion = InformacionImportante::first();
         $carrito = Cart::content();
@@ -59,9 +61,9 @@ class   PrivadaController extends Controller
         $subtotalTotal = $productosConRowId->sum('subtotal');
 
         // Obtener los descuentos del usuario logueado
-        $descuento_uno = auth()->user()->rol == "cliente" ? auth()->user()->descuento_uno : session('cliente_seleccionado')->descuento_uno ?? 0;
-        $descuento_dos = auth()->user()->rol == "cliente" ? auth()->user()->descuento_dos : session('cliente_seleccionado')->descuento_dos ?? 0;
-        $descuento_tres = auth()->user()->rol == "cliente" ? auth()->user()->descuento_tres : session('cliente_seleccionado')->descuento_tres ?? 0;
+        $descuento_uno = $customer->descuento_uno ?? 0;
+        $descuento_dos = $customer->descuento_dos ?? 0;
+        $descuento_tres = $customer->descuento_tres ?? 0;
 
 
 
@@ -113,29 +115,51 @@ class   PrivadaController extends Controller
         ]);
     }
 
-    public function borrarCliente()
+    public function borrarCliente(Request $request)
     {
-        session()->forget('cliente_seleccionado');
+        OrderAccess::actor($request);
+        $request->session()->forget('cliente_seleccionado');
+        OrderAccess::cartCustomer($request);
         return redirect('/privada/productos');
     }
 
     // Cuando el vendedor selecciona el cliente
     public function seleccionarCliente(Request $request)
     {
+        $data = $request->validate(['cliente_id' => 'required|integer']);
+        $cliente = OrderAccess::customer($request, (int) $data['cliente_id']);
 
-        $cliente = User::find($request->cliente_id);
-
-        session([
-            'cliente_seleccionado' => $cliente,
-        ]);
+        $request->session()->put('cliente_seleccionado', $cliente);
+        OrderAccess::cartCustomer($request);
     }
 
     public function hacerPedido(Request $request)
     {
+        OrderAccess::actor($request);
+        $request->validate([
+            'tipo_entrega' => 'nullable|string|max:255',
+            'forma_pago' => 'nullable|string|max:255',
+            'mensaje' => 'nullable|string|max:10000',
+            'descuento' => 'nullable|numeric|min:0',
+            'subtotal' => 'nullable|numeric|min:0',
+            'iva' => 'nullable|numeric|min:0',
+            'total' => 'nullable|numeric|min:0',
+            'archivo' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
+        ]);
+
+        // La validación se completa antes de tocar el carrito.
+        $customer = OrderAccess::cartCustomer($request);
+        $cartItems = Cart::content();
+
+        if ($cartItems->isEmpty()) {
+            throw ValidationException::withMessages([
+                'carrito' => 'El carrito está vacío. Volvé al carrito y revisá los productos antes de enviar el pedido.',
+            ]);
+        }
 
         $pedido = Pedido::create(
             [
-                'user_id' => session('cliente_seleccionado') ? session('cliente_seleccionado')->id : auth()->id(),
+                'user_id' => $customer->id,
                 'tipo_entrega' => $request->tipo_entrega,
                 'descuento' => $request->descuento,
                 'mensaje' => $request->mensaje,
@@ -146,7 +170,7 @@ class   PrivadaController extends Controller
             ]
         );
 
-        foreach (Cart::content() as $item) {
+        foreach ($cartItems as $item) {
             PedidoProducto::create([
                 'pedido_id' => $pedido->id,
                 'producto_id' => $item->id,
@@ -163,24 +187,21 @@ class   PrivadaController extends Controller
         Cart::destroy();
 
         // Devolver mensaje de éxito al usuario
-        session([
-            'pedido_id' => $pedido->id,
-        ]);
+        $request->session()->put('pedido_id', $pedido->id);
     }
 
     public function sendInformacion(Request $request)
     {
-
-
-
-        $data = [
-            'fecha' => $request->fecha,
-            'importe' => $request->importe,
-            'banco' => $request->banco,
-            'sucursal' => $request->sucursal,
-            'facturas' => $request->facturas,
-            'observaciones' => $request->observaciones,
-        ];
+        OrderAccess::currentCustomer($request);
+        $data = $request->validate([
+            'fecha' => 'nullable|string|max:255',
+            'importe' => 'nullable|string|max:255',
+            'banco' => 'nullable|string|max:255',
+            'sucursal' => 'nullable|string|max:255',
+            'facturas' => 'nullable|string|max:2000',
+            'observaciones' => 'nullable|string|max:10000',
+            'archivo' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
+        ]);
 
         // Enviar correo al administrador (o a la dirección que desees)
         Mail::to(Contacto::first()->mail_info)->send(new InformacionDePagoMail($data, $request->file('archivo')));

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contacto;
+use App\Support\OrderAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 
@@ -10,7 +11,13 @@ class SendPedidoController extends Controller
 {
     public function sendReactEmail(Request $request)
     {
-        $htmlContent = $request->input('html'); // Recibe el HTML renderizado
+        OrderAccess::currentCustomer($request);
+        $data = $request->validate([
+            'html' => 'required|string|max:200000',
+            'attachments' => 'nullable|array|max:5',
+            'attachments.*' => 'file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
+        ]);
+        $htmlContent = $data['html']; // Mantener el formato del pedido empresarial.
         $attachments = $request->file('attachments'); // Recibe los archivos adjuntos
         $contactInfo = Contacto::first()->mail;
 

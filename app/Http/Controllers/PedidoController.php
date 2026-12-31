@@ -6,6 +6,7 @@ use App\Models\Pedido;
 use App\Models\PedidoProducto;
 use App\Models\Producto;
 use App\Models\SubProducto;
+use App\Support\OrderAccess;
 use Gloudemans\Shoppingcart\Facades\Cart;
 use Illuminate\Http\Request;
 
@@ -17,17 +18,25 @@ class PedidoController extends Controller
      */
     public function store(Request $request)
     {
+        OrderAccess::actor($request);
         $data = $request->validate([
-            'user_id' => 'nullable | exists:users,id',
+            'user_id' => 'nullable|integer|exists:users,id',
             'tipo_entrega' => 'nullable | string',
             'mensaje' => 'sometimes | string',
-            'archivo' => 'sometimes | file',
+            'archivo' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
             'subtotal' => 'nullable | numeric',
             'iva' => 'nullable | numeric',
             'iibb' => 'nullable | numeric',
             'total' => 'nullable | numeric',
             'entregado' => 'nullable | boolean',
         ]);
+
+        $customer = $request->filled('user_id')
+            ? OrderAccess::customer($request, (int) $data['user_id'])
+            : OrderAccess::currentCustomer($request);
+        $data['user_id'] = $customer->id;
+        // La entrega es una decisión administrativa, no un atributo del cliente.
+        $data['entregado'] = false;
 
         // Guardar la nueva imagen
         if ($request->hasFile('archivo')) {
@@ -43,9 +52,9 @@ class PedidoController extends Controller
         ]);
     }
 
-    public function misPedidos()
+    public function misPedidos(Request $request)
     {
-        $pedidos = Pedido::where('user_id', auth()->user()->id)
+        $pedidos = OrderAccess::orders($request)
             ->with(['productos.producto']) // Ajusta los campos según necesites
             ->orderBy('created_at', 'desc')
             ->get();
@@ -69,7 +78,11 @@ class PedidoController extends Controller
 
     public function recomprar(Request $request)
     {
-        $productos_pedidos = PedidoProducto::where('pedido_id', $request->pedido_id)
+        $data = $request->validate(['pedido_id' => 'required|integer']);
+        $pedido = OrderAccess::order($request, (int) $data['pedido_id']);
+        OrderAccess::cartCustomer($request);
+
+        $productos_pedidos = PedidoProducto::where('pedido_id', $pedido->id)
             ->get();
 
         foreach ($productos_pedidos as $producto_pedido) {

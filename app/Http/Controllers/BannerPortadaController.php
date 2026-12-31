@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\BannerPortada;
 use App\Models\Titulo;
+use App\Support\MediaUploadRules;
+use App\Support\SecurityAudit;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
@@ -41,12 +43,12 @@ class BannerPortadaController extends Controller
             'title_banner_en' => 'nullable|sometimes|string|max:255',
             'text_banner_es' => 'nullable|sometimes|string',
             'text_banner_en' => 'nullable|sometimes|string',
-            'image_banner' => 'nullable|sometimes|file|mimes:jpg,jpeg,png,webp,gif,mp4,webm,ogg,mov,m4v',
+            'image_banner' => MediaUploadRules::banner(),
             'title_seccion_uno_es' => 'nullable|sometimes|string|max:255',
             'title_seccion_uno_en' => 'nullable|sometimes|string|max:255',
             'text_seccion_uno_es' => 'nullable|sometimes|string',
             'text_seccion_uno_en' => 'nullable|sometimes|string',
-            'image_seccion_uno' => 'nullable|sometimes|file|image',
+            'image_seccion_uno' => MediaUploadRules::image(),
             'title_seccion_dos_es' => 'nullable|sometimes|string|max:255',
             'title_seccion_dos_en' => 'nullable|sometimes|string|max:255',
             'text_seccion_dos_es' => 'nullable|sometimes|string',
@@ -55,11 +57,15 @@ class BannerPortadaController extends Controller
             'title_seccion_tres_en' => 'nullable|sometimes|string|max:255',
             'text_seccion_tres_es' => 'nullable|sometimes|string',
             'text_seccion_tres_en' => 'nullable|sometimes|string',
-            'image_seccion_dos' => 'nullable|sometimes|file|image',
+            'image_seccion_dos' => MediaUploadRules::image(),
             'custom_title_es' => 'nullable|sometimes|string|max:255',
             'custom_title_en' => 'nullable|sometimes|string|max:255',
-            'custom_image_es' => 'nullable|sometimes|file|image',
+            'custom_image_es' => MediaUploadRules::image(),
         ]);
+
+        foreach (['image_banner', 'image_seccion_uno', 'image_seccion_dos', 'custom_image_es'] as $field) {
+            MediaUploadRules::rejectIncidentFile($request->file($field), $field);
+        }
 
         $dataTitulos = $request->validate([
             'title_espacios_es' => 'nullable|sometimes|string|max:255',
@@ -118,7 +124,8 @@ class BannerPortadaController extends Controller
                 $data['custom_image_es'] = $request->file('custom_image_es')->store('images', 'public');
             }
 
-            BannerPortada::create($data);
+            $created = BannerPortada::create($data);
+            SecurityAudit::record('banner.updated', $request, ['target_type' => 'banner_portada', 'target_id' => $created->id, 'changed_fields' => array_keys($data), 'outcome' => 'success']);
 
             return redirect()->back()->with('success', 'Banner creado correctamente');
         }
@@ -151,6 +158,7 @@ class BannerPortadaController extends Controller
         }
 
         $bannerPortada->update($data);
+        SecurityAudit::record('banner.updated', $request, ['target_type' => 'banner_portada', 'target_id' => $bannerPortada->id, 'changed_fields' => array_keys($data), 'outcome' => 'success']);
 
         return redirect()->back()->with('success', 'Banner actualizado correctamente');
     }

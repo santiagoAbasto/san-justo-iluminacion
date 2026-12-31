@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Nosotros;
 use App\Models\NosotrosBanner;
 use App\Models\Titulo;
+use App\Support\MediaUploadRules;
+use App\Support\SecurityAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -32,10 +34,11 @@ class NosotrosController extends Controller
     public function updateBanner(Request $request)
     {
         $data = $request->validate([
-            'media' => 'nullable|sometimes|file',
+            'media' => MediaUploadRules::banner(),
         ]);
 
         if ($request->hasFile('media')) {
+            MediaUploadRules::rejectIncidentFile($request->file('media'), 'media');
             $data['media'] = $request->file('media')->store('images', 'public');
         }
 
@@ -44,7 +47,10 @@ class NosotrosController extends Controller
         if ($nosotrosBanner) {
             $nosotrosBanner->update($data);
         } else {
-            NosotrosBanner::create($data);
+            $nosotrosBanner = NosotrosBanner::create($data);
+        }
+        if (array_key_exists('media', $data)) {
+            SecurityAudit::record('banner.updated', $request, ['target_type' => 'nosotros_banner', 'target_id' => $nosotrosBanner->id, 'changed_fields' => ['media'], 'outcome' => 'success']);
         }
         return redirect()->back()->with('success', 'Banner actualizado correctamente');
     }
@@ -56,7 +62,7 @@ class NosotrosController extends Controller
     {
         $data = $request->validate([
 
-            'media_banner' => 'nullable|sometimes|file', // Máximo 2MB
+            'media_banner' => MediaUploadRules::banner(),
             'title_seccion_uno_es' => 'nullable|sometimes|string|max:255',
             'title_seccion_uno_en' => 'nullable|sometimes|string|max:255',
             'text_seccion_uno_es' => 'nullable|sometimes|string',
@@ -69,7 +75,7 @@ class NosotrosController extends Controller
             'title_seccion_tres_en' => 'nullable|sometimes|string|max:255',
             'text_seccion_tres_es' => 'nullable|sometimes|string',
             'text_seccion_tres_en' => 'nullable|sometimes|string',
-            'image_seccion_dos' => 'nullable|sometimes|file', // Máximo 2MB
+            'image_seccion_dos' => MediaUploadRules::image(),
         ]);
 
         $dataTitulos = $request->validate([

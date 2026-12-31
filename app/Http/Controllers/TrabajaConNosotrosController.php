@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Mail\TrabajaConNosotrosMail;
 use App\Models\TrabajaConNosotros;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 class TrabajaConNosotrosController extends Controller
 {
@@ -26,7 +28,7 @@ class TrabajaConNosotrosController extends Controller
                 'apellido' => 'required|string|max:255',
                 'telefono' => 'required|string|max:255',
                 'email' => 'required|email|max:255',
-                'archivo' => 'required|file',
+                'archivo' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
             ]);
 
             Mail::to(TrabajaConNosotros::first()->email)->send(new TrabajaConNosotrosMail($data, $request->file('archivo')));

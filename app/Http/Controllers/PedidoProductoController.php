@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PedidoProducto;
+use App\Support\OrderAccess;
 use Illuminate\Http\Request;
 
 class PedidoProductoController extends Controller
@@ -29,12 +30,13 @@ class PedidoProductoController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'pedido_id' => 'required|exists:pedidos,id',
+            'pedido_id' => 'required|integer|exists:pedidos,id',
             'subproducto_id' => 'required|exists:sub_productos,id',
-            'cantidad' => 'required|numeric',
-            'subtotal_prod' => 'required|numeric',
+            'cantidad' => 'required|numeric|min:1',
+            'subtotal_prod' => 'required|numeric|min:0',
         ]);
 
+        OrderAccess::order($request, (int) $data['pedido_id']);
         PedidoProducto::create($data);
     }
 

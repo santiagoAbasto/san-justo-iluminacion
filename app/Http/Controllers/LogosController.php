@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Logos;
+use App\Support\MediaUploadRules;
+use App\Support\SecurityAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -28,10 +30,14 @@ class LogosController extends Controller
     public function update(Request $request)
     {
         $data = $request->validate([
-            'logo_principal' => 'sometimes|file',
-            'logo_secundario' => 'sometimes|file',
-            'logo_tres' => 'sometimes|file',
+            'logo_principal' => MediaUploadRules::image(),
+            'logo_secundario' => MediaUploadRules::image(),
+            'logo_tres' => MediaUploadRules::image(),
         ]);
+
+        foreach (['logo_principal', 'logo_secundario', 'logo_tres'] as $field) {
+            MediaUploadRules::rejectIncidentFile($request->file($field), $field);
+        }
 
         $logos = Logos::first();
 
@@ -46,7 +52,7 @@ class LogosController extends Controller
             if (isset($data['logo_tres'])) {
                 $data['logo_tres'] = $request->file('logo_tres')->store('logos', 'public');
             }
-            Logos::create($data);
+            $logos = Logos::create($data);
         } else {
             // Reemplazo y eliminación de imágenes anteriores si existen
             if ($request->hasFile('logo_principal')) {
@@ -73,6 +79,8 @@ class LogosController extends Controller
 
             $logos->update($data);
         }
+
+        SecurityAudit::record('logos.updated', $request, ['target_type' => 'logos', 'target_id' => $logos->id, 'changed_fields' => array_keys($data), 'outcome' => 'success']);
 
         return redirect()->back()->with('success', 'Logos actualizados correctamente.');
     }

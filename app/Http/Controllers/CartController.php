@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Producto;
+use App\Models\User;
+use App\Support\OrderAccess;
 use Gloudemans\Shoppingcart\Facades\Cart;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,18 +13,18 @@ use Illuminate\Support\Facades\Auth;
 class CartController extends Controller
 {
 
-    public function __construct()
+    private function startCart(Request $request): User
     {
-        // Restaurar carrito al inicializar si hay usuario logueado
-        if (Auth::check() && !session('cliente_seleccionado')) {
-            Cart::restore(Auth::id());
-        } else {
-            Cart::restore(session('cliente_seleccionado')->id);
-        }
+        // Los controladores pueden construirse antes de ejecutar auth.
+        $customer = OrderAccess::cartCustomer($request);
+        Cart::restore($customer->id);
+
+        return $customer;
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $this->startCart($request);
         $cartItems = Cart::content();
         $cartTotal = Cart::total();
         $cartCount = Cart::count();
@@ -31,20 +33,14 @@ class CartController extends Controller
     }
     public function addtocart(Request $request)
     {
-
-
-        $producto = Producto::find($request->id)->with('precio')->first();
-
-
-
-
+        $customer = $this->startCart($request);
         $request->validate([
-            'id' => 'required',
+            'id' => 'required|integer|exists:productos,id',
             'name' => 'required|string',
             'qty' => 'required|integer|min:1',
             'price' => 'required|numeric|min:0',
         ]);
-
+        $producto = Producto::with('precio')->findOrFail($request->id);
 
         Cart::add(
             $request->id,
@@ -56,15 +52,12 @@ class CartController extends Controller
 
 
         // Guardar en base de datos si hay usuario logueado
-        if (Auth::check() && !session('cliente_seleccionado')) {
-            Cart::store(Auth::id());
-        } else {
-            Cart::store(session('cliente_seleccionado')->id);
-        }
+        Cart::store($customer->id);
     }
 
     public function update(Request $request)
     {
+        $customer = $this->startCart($request);
         $request->validate([
             'qty' => 'required|integer|min:1'
         ]);
@@ -75,61 +68,48 @@ class CartController extends Controller
 
 
         // Guardar cambios en base de datos
-        if (Auth::check() && !session('cliente_seleccionado')) {
-            Cart::store(Auth::id());
-        } else {
-            Cart::store(session('cliente_seleccionado')->id);
-        }
+        Cart::store($customer->id);
 
         return redirect()->back()->with('success', 'Carrito actualizado correctamente');
     }
 
     public function remove(Request $request)
     {
+        $customer = $this->startCart($request);
         Cart::remove($request->rowId);
 
         // Guardar cambios en base de datos
-        if (Auth::check() && !session('cliente_seleccionado')) {
-            Cart::store(Auth::id());
-        } else {
-            Cart::store(session('cliente_seleccionado')->id);
-        }
+        Cart::store($customer->id);
 
         return redirect()->back()->with('success', 'Producto eliminado del carrito');
     }
 
-    public function destroy()
+    public function destroy(Request $request)
     {
+        $customer = $this->startCart($request);
         Cart::destroy();
 
         // Eliminar de base de datos
-        if (Auth::check() && !session('cliente_seleccionado')) {
-            Cart::erase(Auth::id());
-        } else {
-            Cart::erase(session('cliente_seleccionado')->id);
-        }
+        Cart::erase($customer->id);
 
         return redirect()->back()->with('success', 'Carrito vaciado completamente');
     }
 
-    public function saveCart()
+    public function saveCart(Request $request)
     {
-        if (Auth::check() && !session('cliente_seleccionado')) {
-            Cart::store(Auth::id());
-            return response()->json(['success' => true, 'message' => 'Carrito guardado']);
-        } else {
-            Cart::store(session('cliente_seleccionado')->id);
-            return response()->json(['success' => true, 'message' => 'Carrito guardado']);
-        }
+        $customer = $this->startCart($request);
+        Cart::store($customer->id);
+
+        return response()->json(['success' => true, 'message' => 'Carrito guardado']);
     }
 
 
 
     public function compraRapida(Request $request)
     {
-
-
-        $producto = Producto::where('code', $request->code)->with('precio')->first();
+        $customer = $this->startCart($request);
+        $request->validate(['code' => 'required|string|max:255', 'qty' => 'required|integer|min:1']);
+        $producto = Producto::where('code', $request->code)->with('precio')->firstOrFail();
 
         $tieneOfertaVigente = $producto->ofertas()
             ->where('user_id', Auth::id())
@@ -147,10 +127,6 @@ class CartController extends Controller
         );
 
         // Guardar en base de datos si hay usuario logueado
-        if (Auth::check() && !session('cliente_seleccionado')) {
-            Cart::store(Auth::id());
-        } else {
-            Cart::store(session('cliente_seleccionado')->id);
-        }
+        Cart::store($customer->id);
     }
 }

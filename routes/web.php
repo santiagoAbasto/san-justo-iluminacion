@@ -137,12 +137,11 @@ Route::get('/buscar', [SearchController::class, 'searchPage'])
 |--------------------------------------------------------------------------
 */
 
-Route::get('/fix-images', [ProductoController::class, 'fixImagePath'])
-    ->name('fix.images');
-
-Route::get('/imagenes-prod', [ProductoController::class, 'imagenesProducto']);
-
-Route::get('/agregar-marca', [ProductoController::class, 'agregarMarca']);
+// Las utilidades que alteran datos nunca se ejecutan mediante una URL pública.
+// Se conservan los nombres/URIs, pero se retiran estas operaciones HTTP.
+Route::match(['GET', 'POST'], '/fix-images', static fn () => abort(404))->name('fix.images');
+Route::match(['GET', 'POST'], '/imagenes-prod', static fn () => abort(404));
+Route::match(['GET', 'POST'], '/agregar-marca', static fn () => abort(404));
 
 /*
 |--------------------------------------------------------------------------

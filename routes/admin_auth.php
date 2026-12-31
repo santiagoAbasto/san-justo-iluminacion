@@ -41,6 +41,7 @@ use App\Http\Controllers\TrabajaConNosotrosController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UsoController;
 use App\Http\Controllers\ValoresController;
+use App\Http\Middleware\AuthenticateAdminSession;
 use App\Models\InformacionImportante;
 use Illuminate\Support\Facades\Auth;
 
@@ -53,7 +54,7 @@ Route::middleware('guest:admin')->group(function () {});
 Route::get('/adm', [AdminAuthController::class, 'login'])->name('admin.login');
 Route::post('/adm', [AdminAuthController::class, 'authenticate'])->name('admin.authenticate');
 
-Route::middleware('auth:admin')->group(function () {
+Route::middleware(['auth:admin', AuthenticateAdminSession::class])->group(function () {
     Route::post('admin-logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
     Route::get('admin/administradores', [AdminController::class, 'index'])->name('admin.index');
     Route::post('admin/store', [AdminController::class, 'store'])->name('admin.store');

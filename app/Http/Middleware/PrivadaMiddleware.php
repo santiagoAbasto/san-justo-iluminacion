@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 use App\Models\Contacto;
 use App\Models\Logos;
 use App\Models\Provincia;
+use App\Support\OrderAccess;
 use Closure;
 use Gloudemans\Shoppingcart\Facades\Cart;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +19,7 @@ class PrivadaMiddleware
         if (!Auth::check()) {
             return redirect('/');  // O la URL que prefieras
         }
+        OrderAccess::cartCustomer($request);
         Inertia::share([
             'contacto' => fn() => Contacto::first(),
             'logos' => fn() => Logos::first(),

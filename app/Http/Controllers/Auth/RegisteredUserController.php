@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\SucursalCliente;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
@@ -41,47 +40,19 @@ class RegisteredUserController extends Controller
             'provincia' => 'nullable|string|max:255',
             'localidad' => 'nullable|string|max:255',
             'telefono' => 'nullable|string|max:20',
-            'descuento_uno' => 'nullable|sometimes|integer|min:0|max:100',
-            'descuento_dos' => 'nullable|sometimes|integer|min:0|max:100',
-            'descuento_tres' => 'nullable|sometimes|integer|min:0|max:100',
-            'rol' => 'sometimes|nullable|string|max:255', // Optional role, default is 'cliente'
-            'lista_de_precios_id' => 'nullable|sometimes|exists:lista_de_precios,id',
-            'vendedor_id' => 'nullable|sometimes|exists:users,id',
-            'autorizado' => 'nullable|boolean',
-            'sucursales' => 'nullable|array',
-            'sucursales.*' => 'exists:sucursals,id',
         ]);
 
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'email_dos' => $request->email_dos,
-            'email_tres' => $request->email_tres,
-            'email_cuatro' => $request->email_cuatro,
-            'razon_social' => $request->razon_social,
-            'cuit' => $request->cuit,
-            'direccion' => $request->direccion,
-            'provincia' => $request->provincia,
-            'localidad' => $request->localidad,
-            'telefono' => $request->telefono,
-            'descuento_uno' => $request->descuento_uno || 0,
-            'descuento_dos' => $request->descuento_dos || 0,
-            'descuento_tres' => $request->descuento_tres || 0,
-            'rol' => $request->rol ?? 'cliente',
-            'vendedor_id' => $request->vendedor_id,
-            'autorizado' => $request->autorizado || false,
-            'lista_de_precios_id' => $request->lista_de_precios_id ?? null,
-            'password' => Hash::make($request->password),
+            ...$data,
+            'descuento_uno' => 0,
+            'descuento_dos' => 0,
+            'descuento_tres' => 0,
+            'rol' => 'cliente',
+            'vendedor_id' => null,
+            'autorizado' => false,
+            'lista_de_precios_id' => null,
+            'password' => Hash::make($data['password']),
         ]);
-
-        if ($request->has('sucursales')) {
-            foreach ($data['sucursales'] as $sucursal) {
-                SucursalCliente::create([
-                    'user_id' => $user->id,
-                    'sucursal_id' => $sucursal,
-                ]);
-            }
-        }
 
         event(new Registered($user));
 

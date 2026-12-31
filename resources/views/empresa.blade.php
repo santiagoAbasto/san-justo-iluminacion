@@ -4,27 +4,31 @@
 @section('keywords', $metadatos->keywords ?? "")
 
 @section('content')
-    <div class="relative w-full h-[559px] max-sm:h-[300px]">
+    @php
+        $bannerMedia = ($banner ?? null)?->media;
+        $bannerExtension = $bannerMedia ? strtolower(pathinfo($bannerMedia, PATHINFO_EXTENSION)) : '';
+        $hasBannerMedia = $bannerMedia && in_array($bannerExtension, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'ogg']);
+    @endphp
+    <div class="relative w-full {{ $hasBannerMedia ? 'h-[559px] max-sm:h-[300px]' : 'h-16' }}">
         <div
             class="absolute top-5 left-1/2 w-[1224px] max-sm:w-full max-sm:px-4 -translate-x-1/2 flex flex-row gap-1 z-100">
-            <a href="/" class="text-white font-medium text-[12px]">{{('Inicio')}}</a>
-            <span class="text-white font-medium text-[12px]">/</span>
-            <span class="text-white font-medium text-[12px]">{{('Nosotros')}}</span>
+            <a href="/" class="{{ $hasBannerMedia ? 'text-white' : 'text-gray-800' }} font-medium text-[12px]">{{('Inicio')}}</a>
+            <span class="{{ $hasBannerMedia ? 'text-white' : 'text-gray-800' }} font-medium text-[12px]">/</span>
+            <span class="{{ $hasBannerMedia ? 'text-white' : 'text-gray-800' }} font-medium text-[12px]">{{('Nosotros')}}</span>
         </div>
+        @if ($hasBannerMedia)
         <div class="w-full h-full">
-            @php
-                $ext = pathinfo($banner->media, PATHINFO_EXTENSION);
-            @endphp
-            @if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp']))
-                <img src="{{ asset($banner->media) }}" alt="Slider Image" class="w-full h-full object-cover"
+            @if (in_array($bannerExtension, ['jpg', 'jpeg', 'png', 'gif', 'webp']))
+                <img src="{{ asset($bannerMedia) }}" alt="Slider Image" class="w-full h-full object-cover"
                     data-duration="6000">
-            @elseif (in_array($ext, ['mp4', 'webm', 'ogg']))
+            @elseif (in_array($bannerExtension, ['mp4', 'webm', 'ogg']))
                 <video class="w-full h-full object-cover object-center" autoplay loop muted onended="nextSlide()">
-                    <source src="{{ asset($banner->media) }}" type="video/{{ $ext }}">
+                    <source src="{{ asset($bannerMedia) }}" type="video/{{ $bannerExtension }}">
                     {{ __('Tu navegador no soporta el formato de video.') }}
                 </video>
             @endif
         </div>
+        @endif
     </div>
 
     <div class="w-[1224px] max-sm:w-full max-sm:px-4 mx-auto py-15 max-sm:py-8 flex flex-col gap-10 max-sm:gap-6">
