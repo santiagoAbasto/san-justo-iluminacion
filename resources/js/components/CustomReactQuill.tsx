@@ -1,60 +1,69 @@
+import { standardLists } from '@/lib/quillLists';
+import Quill from 'quill';
+import 'quill/dist/quill.snow.css';
 import { useEffect, useRef } from 'react';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+
+const toolbar = [
+    [{ header: [1, 2, 3, false] }],
+    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+    [{ color: [] }, { background: [] }],
+    [{ list: 'ordered' }, { list: 'bullet' }],
+    ['link', 'image'],
+    ['clean'],
+];
+
+const formats = ['header', 'bold', 'italic', 'underline', 'strike', 'blockquote', 'color', 'background', 'list', 'link', 'image'];
 
 function CustomReactQuill({ value, onChange, additionalStyles = '' }) {
-    const quillRef = useRef(null);
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const quillRef = useRef<Quill | null>(null);
+    const currentHtml = useRef<string | null>(null);
+    const onChangeRef = useRef(onChange);
+    onChangeRef.current = onChange;
 
-    const modules = {
-        toolbar: [
-            [{ header: [1, 2, 3, false] }],
-            ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-            [{ color: [] }, { background: [] }],
-            [{ list: 'ordered' }, { list: 'bullet' }],
-            ['link', 'image'],
-            ['clean'],
-        ],
-    };
-
-    const formats = ['header', 'bold', 'italic', 'underline', 'strike', 'blockquote', 'color', 'background', 'list', 'bullet', 'link', 'image'];
-
-    // Apply styles after component mounts
     useEffect(() => {
-        if (quillRef.current) {
-            // Get the editor container
-            const editorContainer = quillRef.current.getEditor().container;
+        const wrapper = wrapperRef.current;
+        const quill = new Quill(wrapper.appendChild(document.createElement('div')), {
+            theme: 'snow',
+            modules: { toolbar },
+            formats,
+        });
 
-            // Apply background color to the editor content area
-            const editorContent = editorContainer.querySelector('.ql-editor');
-            if (editorContent) {
-                editorContent.style.backgroundColor = 'white';
-                editorContent.style.minHeight = '200px'; // Optional: set a minimum height
-            }
-        }
+        quill.on('text-change', () => {
+            currentHtml.current = standardLists(quill.root.innerHTML);
+            onChangeRef.current(currentHtml.current);
+        });
+        quillRef.current = quill;
+
+        return () => {
+            quillRef.current = null;
+            currentHtml.current = null;
+            wrapper.replaceChildren();
+        };
     }, []);
+
+    // Carga el texto inicial y los cambios que vienen de afuera, no los que escribe el propio editor.
+    useEffect(() => {
+        const html = value ?? '';
+
+        if (html !== currentHtml.current) {
+            currentHtml.current = html;
+            quillRef.current.setContents(quillRef.current.clipboard.convert({ html }), 'silent');
+        }
+    }, [value]);
 
     return (
         <div className="quill-wrapper">
-            <ReactQuill
-                ref={quillRef}
-                className={`bg-white ${additionalStyles}`}
-                theme="snow"
-                modules={modules}
-                formats={formats}
-                value={value}
-                onChange={onChange}
-            />
+            <div ref={wrapperRef} className={`bg-white ${additionalStyles}`} />
             <style>{`
-                .quill-wrapper .ql-container {
+                .quill-wrapper .ql-container,
+                .quill-wrapper .ql-toolbar {
                     background-color: white;
                 }
 
                 .quill-wrapper .ql-editor {
                     background-color: white;
-                }
-
-                .quill-wrapper .ql-toolbar {
-                    background-color: white;
+                    min-height: 200px;
                 }
             `}</style>
         </div>

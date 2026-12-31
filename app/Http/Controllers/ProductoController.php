@@ -25,7 +25,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -291,8 +290,6 @@ class ProductoController extends Controller
             })
             ->orderBy('id', 'asc')
             ->firstOrFail();
-    
-        Log::info('Mostrando producto con código: ', [$producto]);
     
         $productosRelacionados = Producto::with('imagenes')
             ->where('id', '!=', $producto->id)
