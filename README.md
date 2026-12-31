@@ -70,7 +70,7 @@ Roles que usa el sistema:
 
 **Administración e importaciones**
 - Gestión de productos, imágenes, colores, líneas, espacios, usos, ambientes, marcas y contenidos.
-- Importación desde Excel de productos, clientes, vendedores, ofertas, precios y puntos de venta, procesada con colas.
+- Importación desde Excel de productos, vendedores, ofertas y precios con colas; los puntos de venta se validan, respaldan y guardan en una sola transacción.
 
 ## <img src="docs/readme/ic-arquitectura.svg" width="24" height="24" alt=""> Arquitectura
 
@@ -90,7 +90,7 @@ flowchart TB
     ADM --> C
     C --> M[("Eloquent<br/>base relacional")]
     C --> Q["Colas<br/>tabla jobs"]
-    Q --> J["Jobs de importación<br/>productos · clientes · precios · ofertas · puntos"]
+    Q --> J["Jobs de importación<br/>productos · vendedores · precios · ofertas"]
     J --> M
     C --> MA["Correo<br/>pedidos · contacto · postulaciones"]
     C --> RC["reCAPTCHA"]
@@ -143,7 +143,7 @@ erDiagram
     PEDIDOPRODUCTO }o--|| PRODUCTO : referencia
 ```
 
-Las migraciones definen claves foráneas y borrado en cascada para imágenes y tablas pivote. La revisión no observó auditoría de cambios ni aislamiento por tenant.
+Las migraciones definen claves foráneas y borrado en cascada para imágenes y tablas pivote. No hay aislamiento por tenant.
 
 ## <img src="docs/readme/ic-criterios.svg" width="24" height="24" alt=""> Criterios y decisiones
 
@@ -213,8 +213,8 @@ Variables de entorno (nombres, sin valores): `APP_*`, `DB_*`, `MAIL_*` y las cla
 
 ## <img src="docs/readme/ic-pruebas.svg" width="24" height="24" alt=""> Pruebas y calidad
 
-- Pest (unitarias y feature) sobre SQLite en memoria, según `phpunit.xml`. Cubren autenticación, recuperación y confirmación de contraseña, verificación de correo, dashboard, perfil, filtros públicos, miniaturas del catálogo y popup de newsletter.
-- Última ejecución documentada en el repositorio (2 de octubre de 2026): `php artisan test` con **41 pruebas y 144 aserciones** en verde. No se volvió a ejecutar en esta revisión.
+- Pest (unitarias y feature) sobre SQLite en memoria, según `phpunit.xml`. Cubren autenticación, permisos sobre pedidos, subida de archivos, importación de puntos de venta, recuperación y confirmación de contraseña, verificación de correo, dashboard, perfil, filtros públicos, miniaturas del catálogo y popup de newsletter.
+- Última ejecución (31 de diciembre de 2026, PHP 8.3): `php artisan test` con **309 pruebas y 2433 aserciones** en verde. Con PHP 8.6 fallan por avisos de obsolescencia de las dependencias.
 - Además, según la misma documentación: `npm run types`, `npm run build` y chequeo de sintaxis de las vistas Blade compiladas.
 - La configuración de tipos de las páginas Inertia antiguas es permisiva; esas comprobaciones no reemplazan una revisión funcional.
 - No hay CI ni pruebas E2E de navegador versionadas.
@@ -223,14 +223,13 @@ Variables de entorno (nombres, sin valores): `APP_*`, `DB_*`, `MAIL_*` y las cla
 
 Las guías de operación están en [`docs/production/`](docs/production) (catálogo, rendimiento y newsletter). Los activos de `public/build` no se versionan como fuente: los cambios en React requieren compilar y publicar el directorio completo, incluido `manifest.json`. Si el hosting no tiene Node.js, se construye localmente y se sube al directorio `build`.
 
-No hay Dockerfile, Compose, pipeline de CI/CD ni configuración cloud en el repositorio. El proveedor de hosting y el proceso de publicación no están documentados aquí.
+No hay Dockerfile, Compose, pipeline de CI/CD ni configuración cloud en el repositorio. Un `git push` no publica nada: producción se actualiza a mano.
 
 ## <img src="docs/readme/ic-estado.svg" width="24" height="24" alt=""> Estado y pendientes
 
-- **Estado:** el repositorio contiene sitio público, zona privada y panel. El despliegue en producción no se verificó desde el código.
-- **Último commit:** 5 de octubre de 2026 (`FIX FORMULARIO`), rama `main`.
+- **Estado:** el repositorio contiene sitio público, zona privada y panel. Los cambios de seguridad, puntos de venta y filtro «Uso» de diciembre de 2026 están en producción.
 - **Pendientes detectados:**
-  - Falta un control explícito de RBAC granular, CSP, límites de frecuencia globales, escaneo de dependencias y auditoría de cambios; el código no los evidencia.
+  - Falta un control explícito de RBAC granular, CSP, límites de frecuencia globales y escaneo de dependencias. El ingreso ya tiene límite de intentos y las acciones sensibles del panel quedan registradas.
   - No hay CI ni pruebas E2E.
   - La configuración de tipos de algunas páginas Inertia es permisiva.
   - El historial reciente muestra ajustes de navegación e idioma; conviene revisar la cobertura de pruebas del catálogo bilingüe.
