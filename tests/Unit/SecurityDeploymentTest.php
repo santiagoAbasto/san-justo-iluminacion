@@ -46,7 +46,7 @@ final class SecurityDeploymentFixture
                 if ($entry['before_sha256'] === null) {
                     continue;
                 }
-                $baseline = $this->process(['git', '-c', 'core.fsmonitor=false', 'show', 'HEAD:'.$entry['path']], $this->repository);
+                $baseline = $this->process(['git', '-c', 'core.fsmonitor=false', 'show', '051f11b478f2c479f4344327f0313ce83490731c:'.$entry['path']], $this->repository);
                 if ($baseline['exit'] !== 0 || hash('sha256', $baseline['stdout']) !== $entry['before_sha256']) {
                     throw new RuntimeException('The Git baseline does not match the release manifest.');
                 }

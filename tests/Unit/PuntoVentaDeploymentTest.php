@@ -42,7 +42,7 @@ final class PuntoVentaDeploymentFixture
                 throw new RuntimeException('The points release builder failed: '.$build['stderr']);
             }
             $this->manifest = json_decode(file_get_contents($this->release.'/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
-            $baseline = $this->process(['git', '-c', 'core.fsmonitor=false', 'show', 'HEAD:'.self::CONTROLLER], $repository);
+            $baseline = $this->process(['git', '-c', 'core.fsmonitor=false', 'show', '051f11b478f2c479f4344327f0313ce83490731c:'.self::CONTROLLER], $repository);
             if ($baseline['exit'] !== 0) {
                 throw new RuntimeException('The Git controller baseline is unavailable.');
             }

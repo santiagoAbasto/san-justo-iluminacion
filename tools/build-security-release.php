@@ -56,7 +56,7 @@ foreach ($paths as $relative) {
         throw new RuntimeException('Missing source: '.$relative);
     }
     $pipes = [];
-    $process = proc_open(['git', '-c', 'core.fsmonitor=false', 'show', 'HEAD:'.$relative], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $root);
+    $process = proc_open(['git', '-c', 'core.fsmonitor=false', 'show', '051f11b478f2c479f4344327f0313ce83490731c:'.$relative], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $root);
     if (! is_resource($process)) {
         throw new RuntimeException('Cannot read baseline.');
     }
