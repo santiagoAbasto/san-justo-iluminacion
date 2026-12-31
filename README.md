@@ -217,20 +217,21 @@ Variables de entorno (nombres, sin valores): `APP_*`, `DB_*`, `MAIL_*` y las cla
 - Última ejecución (31 de diciembre de 2026, PHP 8.3 y 8.4): `php artisan test` con **328 pruebas y 2522 aserciones** en verde, más `node --test tests/JavaScript/*.mjs`. GitHub corre todo en cada push a `main` ([tests.yml](.github/workflows/tests.yml)). Con PHP 8.6 fallan por avisos de obsolescencia de las dependencias.
 - Además, según la misma documentación: `npm run types`, `npm run build` y chequeo de sintaxis de las vistas Blade compiladas.
 - La configuración de tipos de las páginas Inertia antiguas es permisiva; esas comprobaciones no reemplazan una revisión funcional.
-- No hay CI ni pruebas E2E de navegador versionadas.
+- No hay pruebas E2E de navegador versionadas.
 
 ## <img src="docs/readme/ic-despliegue.svg" width="24" height="24" alt=""> Despliegue
 
 Las guías de operación están en [`docs/production/`](docs/production) (catálogo, rendimiento y newsletter). Los activos de `public/build` no se versionan como fuente: los cambios en React requieren compilar y publicar el directorio completo, incluido `manifest.json`. Si el hosting no tiene Node.js, se construye localmente y se sube al directorio `build`.
 
-No hay Dockerfile, Compose, pipeline de CI/CD ni configuración cloud en el repositorio. Un `git push` no publica nada: producción se actualiza a mano.
+No hay Dockerfile, Compose, despliegue automático ni configuración cloud en el repositorio. Un `git push` corre las pruebas, pero no publica nada: producción se actualiza a mano. Si el cambio toca `routes/`, hay que quitar `bootstrap/cache/routes-v7.php` del servidor o la web sigue con las rutas anteriores.
 
 ## <img src="docs/readme/ic-estado.svg" width="24" height="24" alt=""> Estado y pendientes
 
-- **Estado:** el repositorio contiene sitio público, zona privada y panel. Los cambios de seguridad, puntos de venta y filtro «Uso» de diciembre de 2026 están en producción.
+- **Estado:** el repositorio contiene sitio público, zona privada y panel. Los cambios de diciembre de 2026 (seguridad, puntos de venta, filtro «Uso», búsquedas y recuperación de contraseña) están en producción, con PHP 8.4.
 - **Pendientes detectados:**
   - Falta un control explícito de RBAC granular, CSP, límites de frecuencia globales y escaneo de dependencias. El ingreso ya tiene límite de intentos y las acciones sensibles del panel quedan registradas.
-  - No hay CI ni pruebas E2E.
+  - No hay pruebas E2E.
+  - `/verify-email` y `/confirm-password` no tienen pantalla, y el ingreso no enlaza a `/forgot-password`.
   - La configuración de tipos de algunas páginas Inertia es permisiva.
   - El historial reciente muestra ajustes de navegación e idioma; conviene revisar la cobertura de pruebas del catálogo bilingüe.
 
