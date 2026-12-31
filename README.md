@@ -227,11 +227,11 @@ No hay Dockerfile, Compose, despliegue automático ni configuración cloud en el
 
 ## <img src="docs/readme/ic-estado.svg" width="24" height="24" alt=""> Estado y pendientes
 
-- **Estado:** el repositorio contiene sitio público, zona privada y panel. Los cambios de diciembre de 2026 (seguridad, puntos de venta, filtro «Uso», búsquedas y recuperación de contraseña) están en producción, con PHP 8.4.
+- **Estado:** el repositorio contiene sitio público, zona privada y panel. Los cambios de diciembre de 2026 (seguridad, puntos de venta, filtro «Uso», búsquedas y recuperación de contraseña) están en producción, con PHP 8.4. Las pantallas de contraseña y los mensajes en español (`fcb5a04`) están en el repositorio, sin desplegar.
+- **Zona de clientes:** en producción es un sistema aparte, enlazado desde el menú. La zona privada de este repositorio no es la que usan los clientes.
 - **Pendientes detectados:**
   - Falta un control explícito de RBAC granular, CSP, límites de frecuencia globales y escaneo de dependencias. El ingreso ya tiene límite de intentos y las acciones sensibles del panel quedan registradas.
   - No hay pruebas E2E.
-  - La zona privada de este sitio (`/privada/productos`) no es compatible con el modelo de productos actual; los clientes usan el portal comercial externo.
   - La configuración de tipos de algunas páginas Inertia es permisiva.
   - El historial reciente muestra ajustes de navegación e idioma; conviene revisar la cobertura de pruebas del catálogo bilingüe.
 
