@@ -9,9 +9,10 @@ use App\Jobs\ImportarOfertasJob;
 use App\Jobs\ImportarProductosDesdeExcelJob;
 use App\Jobs\ImportarPuntosJob;
 use App\Jobs\ImportarVendedoresJob;
-use PhpOffice\PhpSpreadsheet\IOFactory;
-use App\Models\PuntoVenta;
+use App\Support\PuntoVentaImporter;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Producto;
@@ -91,54 +92,31 @@ private function normalizarCoordenada($valor)
 public function importarClientes(Request $request)
 {
     $request->validate([
-        'archivo' => 'required|mimes:xlsx,xls'
+        'archivo' => 'required|file|mimes:xlsx,xls|extensions:xlsx,xls|max:10240',
     ]);
 
     $archivoPath = $request->file('archivo')->store('importaciones');
-    $filePath = Storage::path($archivoPath);
-
-    $spreadsheet = IOFactory::load($filePath);
-    $sheet = $spreadsheet->getActiveSheet();
-    $rows = $sheet->toArray(null, true, true, true);
-
-    Log::info("=== INICIO IMPORT PUNTOS DE VENTA ===");
-    Log::info("Total de filas: " . count($rows));
-
-    foreach ($rows as $index => $row) {
-        if ($index === 1 || strtoupper(trim($row['A'])) === 'NOMBRE') {
-            continue;
+    try {
+        $summary = app(PuntoVentaImporter::class)->run(Storage::path($archivoPath), true);
+    } catch (ValidationException $error) {
+        throw $error;
+    } catch (Throwable $error) {
+        Log::error('puntos_venta.import_failed', ['exception_class' => get_class($error)]);
+        throw ValidationException::withMessages([
+            'archivo' => 'No se pudo completar la importación. No se guardaron cambios; revisá el registro del servidor antes de reintentar.',
+        ]);
+    } finally {
+        try {
+            Storage::delete($archivoPath);
+        } catch (Throwable) {
+            error_log('PUNTOS_IMPORT_TEMP_CLEANUP_FAILED');
         }
-
-        $nombre    = trim($row['A']);
-        $direccion = trim($row['B']);
-        $provincia = trim($row['C']);
-        $localidad = trim($row['D']);
-        $telefono  = trim($row['E']);
-        $email     = trim($row['F']);
-        $latitud   = $this->normalizarCoordenada($row['G']);
-        $longitud  = $this->normalizarCoordenada($row['H']);
-
-        Log::info("Fila $index => Nombre: $nombre | Provincia: $provincia | Localidad: $localidad | Lat: $latitud | Lng: $longitud");
-
-        PuntoVenta::updateOrCreate(
-            ['nombre' => $nombre],
-            [
-                'direccion'   => $direccion ?: '',
-                'provincia'   => $provincia ?: ' ',
-                'localidad'   => $localidad ?: '',
-                'telefono'    => $telefono ?: null,
-                'email'       => $email ?: null,
-                'latitud'     => $latitud,
-                'longitud'    => $longitud,
-                'descripcion' => null,
-                'activo'      => true,
-            ]
-        );
     }
 
-    Log::info("=== FIN IMPORT PUNTOS DE VENTA ===");
-
-    return back()->with('success', 'Puntos de venta importados correctamente');
+    return back()->with('success', sprintf(
+        'Importación terminada: %d puntos creados, %d actualizados y %d sin cambios. Se omitieron %d filas vacías.',
+        $summary['created'], $summary['updated'], $summary['unchanged'], $summary['blank_rows'],
+    ));
 }
 
 
