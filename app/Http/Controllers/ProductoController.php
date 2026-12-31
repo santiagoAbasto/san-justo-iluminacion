@@ -23,9 +23,11 @@ use Illuminate\Support\Facades\Auth;
 use Gloudemans\Shoppingcart\Facades\Cart;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class ProductoController extends Controller
@@ -70,7 +72,20 @@ class ProductoController extends Controller
     {
         $metadatos = Metadatos::where('title', 'Productos')->orderBy('id')->first();
 
-        $productos = $this->publicProductQuery($request)
+        // Un mismo uso puede existir para más de un espacio. Algunos productos
+        // antiguos de Interior todavía apuntan al uso equivalente de Exterior.
+        $todosLosUsos = Uso::orderBy('id')->get(['id', 'espacio_id', 'name_es', 'name_en']);
+        $gruposDeUsos = $todosLosUsos->groupBy(fn (Uso $uso) => $this->publicUsoGroupKey($uso));
+        $usoSeleccionado = $request->filled('uso')
+            ? $todosLosUsos->firstWhere('id', $request->input('uso'))
+            : null;
+        $idsDeUsoSeleccionado = $request->filled('uso')
+            ? ($usoSeleccionado
+                ? $gruposDeUsos->get($this->publicUsoGroupKey($usoSeleccionado))->modelKeys()
+                : [$request->input('uso')])
+            : [];
+
+        $productos = $this->publicProductQuery($request, $idsDeUsoSeleccionado)
             ->with('imagenes')
             ->orderBy('order', 'asc')
             ->orderBy('id', 'asc')
@@ -79,36 +94,58 @@ class ProductoController extends Controller
 
         // Cada opción se calcula contra los demás filtros activos. De esta
         // forma el usuario nunca puede elegir una combinación sin productos.
-        $espacioIds = $this->publicProductQuery($request, 'espacio')
+        $espacioIds = $this->publicProductQuery($request, $idsDeUsoSeleccionado, 'espacio')
             ->whereNotNull('espacio_id')
             ->select('espacio_id');
 
-        $usoIds = $this->publicProductQuery($request, 'uso')
+        $usoIds = $this->publicProductQuery($request, $idsDeUsoSeleccionado, 'uso')
             ->whereNotNull('uso_id')
             ->select('uso_id');
 
-        $lineaIds = $this->publicProductQuery($request, 'linea')
+        $lineaIds = $this->publicProductQuery($request, $idsDeUsoSeleccionado, 'linea')
             ->whereNotNull('linea_id')
             ->select('linea_id');
 
-        $productosParaAmbientes = $this->publicProductQuery($request, 'ambiente')
+        $productosParaAmbientes = $this->publicProductQuery($request, $idsDeUsoSeleccionado, 'ambiente')
             ->select('productos.id');
 
         $ambienteIds = DB::table('producto_ambientes')
             ->whereIn('producto_id', $productosParaAmbientes)
             ->select('ambiente_id');
 
-        $espaciosDisponibles = Espacio::whereIn('id', $espacioIds)->orderBy('order', 'asc')->get();
-        $usos = Uso::whereIn('id', $usoIds)->orderBy('order', 'asc')->get();
-        $lineas = Linea::whereIn('id', $lineaIds)->orderBy('order', 'asc')->get();
-        $ambientes = Ambiente::whereIn('id', $ambienteIds)->orderBy('order', 'asc')->get();
+        // Ordenar por el texto visible sin alterar las opciones compatibles ni
+        // el orden manual de productos, menús o administración.
+        $language = $request->input('lang') === 'en' ? 'en' : 'es';
+        $espaciosDisponibles = $this->sortPublicFilterOptions(Espacio::whereIn('id', $espacioIds)->get(), $language);
+        $usosDisponibles = Uso::whereIn('id', $usoIds)->get();
+        $usos = $usosDisponibles
+            ->groupBy(fn (Uso $uso) => $this->publicUsoGroupKey($uso))
+            ->map(function (Collection $disponibles, string $clave) use ($gruposDeUsos, $request) {
+                $equivalentes = $gruposDeUsos->get($clave, $disponibles);
+                $espacioId = $request->input('espacio');
+
+                // Mostrar el uso administrado para el espacio elegido, aunque
+                // los productos compatibles aún referencien otro ID equivalente.
+                return ($espacioId !== null && $espacioId !== ''
+                    ? $equivalentes->first(fn (Uso $uso) => (string) $uso->espacio_id === (string) $espacioId)
+                    : null)
+                    ?? $equivalentes->firstWhere('id', $request->input('uso'))
+                    ?? $disponibles->sortBy('id')->first();
+            })
+            ->values();
+        $usos = $this->sortPublicFilterOptions($usos, $language);
+        $usoVisibleSeleccionado = $usoSeleccionado
+            ? $usos->first(fn (Uso $uso) => $this->publicUsoGroupKey($uso) === $this->publicUsoGroupKey($usoSeleccionado))
+            : null;
+        $lineas = $this->sortPublicFilterOptions(Linea::whereIn('id', $lineaIds)->get(), $language);
+        $ambientes = $this->sortPublicFilterOptions(Ambiente::whereIn('id', $ambienteIds)->get(), $language);
 
         return view('productos', [
             'metadatos' => $metadatos,
             'productos' => $productos,
             'espaciosDisponibles' => $espaciosDisponibles,
             'espacio' => $request->espacio,
-            'uso' => $request->uso,
+            'uso' => $usoVisibleSeleccionado?->id ?? $request->uso,
             'linea' => $request->linea,
             'code' => $request->code,
             'ambiente' => $request->ambiente,
@@ -118,14 +155,61 @@ class ProductoController extends Controller
         ]);
     }
 
-    private function publicProductQuery(Request $request, ?string $except = null): Builder
+    private function publicUsoGroupKey(Uso $uso): string
+    {
+        $nombreEs = Str::lower(trim((string) $uso->name_es));
+        $nombreEn = Str::lower(trim((string) $uso->name_en));
+
+        // Sin ambos nombres no hay evidencia suficiente para unir dos usos.
+        return $nombreEs === '' || $nombreEn === ''
+            ? 'id:'.$uso->id
+            : 'name:'.json_encode([$nombreEs, $nombreEn], JSON_UNESCAPED_UNICODE);
+    }
+
+    private function sortPublicFilterOptions(Collection $options, string $language): Collection
+    {
+        $nameAttribute = $language === 'en' ? 'name_en' : 'name_es';
+        $collator = class_exists(\Collator::class) ? new \Collator($language) : null;
+
+        if ($collator) {
+            $collator->setStrength(\Collator::PRIMARY);
+        }
+
+        $fallbackKey = static function (string $name) use ($language): string {
+            $name = Str::lower($name);
+
+            if ($language === 'es') {
+                // Mantener ñ después de todas las n, antes de transliterar tildes.
+                $name = str_replace(['ñ', "n\u{0303}"], 'n~', $name);
+            }
+
+            return Str::ascii($name);
+        };
+
+        return $options->sort(function ($left, $right) use ($nameAttribute, $collator, $fallbackKey) {
+            $leftName = trim((string) $left->{$nameAttribute});
+            $rightName = trim((string) $right->{$nameAttribute});
+
+            // Intl respeta el alfabeto del idioma (incluida la ñ en español).
+            // El respaldo no necesita instalar extensiones en el hosting.
+            $comparison = $collator ? $collator->compare($leftName, $rightName) : false;
+
+            if ($comparison === false) {
+                $comparison = strcmp($fallbackKey($leftName), $fallbackKey($rightName));
+            }
+
+            return $comparison ?: $left->id <=> $right->id;
+        })->values();
+    }
+
+    private function publicProductQuery(Request $request, array $idsDeUsoSeleccionado, ?string $except = null): Builder
     {
         return Producto::query()
             ->when($except !== 'espacio' && $request->filled('espacio'), function (Builder $query) use ($request) {
                 $query->where('espacio_id', $request->input('espacio'));
             })
-            ->when($except !== 'uso' && $request->filled('uso'), function (Builder $query) use ($request) {
-                $query->where('uso_id', $request->input('uso'));
+            ->when($except !== 'uso' && $request->filled('uso'), function (Builder $query) use ($idsDeUsoSeleccionado) {
+                $query->whereIn('uso_id', $idsDeUsoSeleccionado);
             })
             ->when($except !== 'linea' && $request->filled('linea'), function (Builder $query) use ($request) {
                 $query->where('linea_id', $request->input('linea'));
