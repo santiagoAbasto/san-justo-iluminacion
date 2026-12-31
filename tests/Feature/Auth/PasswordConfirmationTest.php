@@ -9,7 +9,7 @@ test('confirm password screen can be rendered', function () {
 
     $response = $this->actingAs($user)->get('/confirm-password');
 
-    $response->assertStatus(200);
+    $response->assertOk()->assertSee('name="password"', false)->assertSee(route('password.confirm'), false);
 });
 
 test('password can be confirmed', function () {
@@ -30,5 +30,13 @@ test('password is not confirmed with invalid password', function () {
         'password' => 'wrong-password',
     ]);
 
-    $response->assertSessionHasErrors();
+    $response->assertSessionHasErrors(['password' => 'La contraseña es incorrecta.']);
+});
+
+test('an account without email only confirms its own password', function () {
+    User::factory()->create(['email' => null, 'password' => 'other-password']);
+    $user = User::factory()->create(['email' => null, 'password' => 'own-password']);
+
+    $this->actingAs($user)->post('/confirm-password', ['password' => 'other-password'])->assertSessionHasErrors('password');
+    $this->actingAs($user)->post('/confirm-password', ['password' => 'own-password'])->assertRedirect('/dashboard')->assertSessionHasNoErrors();
 });

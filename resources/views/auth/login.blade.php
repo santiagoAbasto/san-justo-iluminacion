@@ -54,7 +54,11 @@
                 </button>
             </form>
 
-            <a href="{{ route('home') }}" class="mt-6 block text-center text-sm text-gray-600 hover:text-[#0049A0]">
+            <a href="{{ route('password.request') }}" class="mt-6 block text-center text-sm font-medium text-[#0049A0] hover:underline">
+                ¿Olvidaste tu contraseña?
+            </a>
+
+            <a href="{{ route('home') }}" class="mt-4 block text-center text-sm text-gray-600 hover:text-[#0049A0]">
                 Volver al sitio
             </a>
         </div>

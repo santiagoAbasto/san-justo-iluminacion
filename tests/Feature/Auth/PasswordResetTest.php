@@ -60,3 +60,18 @@ test('password can be reset with valid token', function () {
         return true;
     });
 });
+
+test('the login page links to password recovery', function () {
+    $this->get('/login')->assertOk()->assertSee(route('password.request'), false);
+});
+
+test('password reset errors are shown in Spanish', function () {
+    $user = User::factory()->create();
+
+    $this->post('/reset-password', [
+        'token' => 'invalid', 'email' => $user->email,
+        'password' => 'new-password', 'password_confirmation' => 'new-password',
+    ])->assertSessionHasErrors(['email' => 'El token de restablecimiento de contraseña es inválido.']);
+
+    $this->post('/forgot-password')->assertSessionHasErrors(['email' => 'El campo correo electrónico es obligatorio.']);
+});

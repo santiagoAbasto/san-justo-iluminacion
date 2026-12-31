@@ -9,7 +9,6 @@ use App\Http\Controllers\PuntoVentaController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TrabajaConNosotrosController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 // El área de clientes se gestiona en el portal comercial externo.
 Route::permanentRedirect('/pedidos/login.php', 'https://proyecto4.ddns.net/proyecto4/login');
@@ -158,9 +157,7 @@ Route::get('/descargar/archivo/{id}', [DescargarArchivo::class, 'descargarArchiv
 */
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    Route::redirect('/dashboard', '/')->name('dashboard');
 });
 
 /*
