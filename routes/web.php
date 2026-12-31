@@ -6,7 +6,6 @@ use App\Http\Controllers\HomePages;
 use App\Http\Controllers\NovedadesController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\PuntoVentaController;
-use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TrabajaConNosotrosController;
 use Illuminate\Support\Facades\Route;
@@ -125,11 +124,11 @@ Route::middleware(['LocaleMiddleware'])->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::post('/api/search', [SearchController::class, 'search'])
-    ->name('api.search');
+Route::get('/buscar', function (\Illuminate\Http\Request $request) {
+    $code = $request->query('q');
 
-Route::get('/buscar', [SearchController::class, 'searchPage'])
-    ->name('search.results');
+    return redirect()->route('productos', is_string($code) && $code !== '' ? ['code' => $code] : []);
+})->name('search.results');
 
 /*
 |--------------------------------------------------------------------------

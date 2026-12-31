@@ -214,7 +214,7 @@ Variables de entorno (nombres, sin valores): `APP_*`, `DB_*`, `MAIL_*` y las cla
 ## <img src="docs/readme/ic-pruebas.svg" width="24" height="24" alt=""> Pruebas y calidad
 
 - Pest (unitarias y feature) sobre SQLite en memoria, según `phpunit.xml`. Cubren autenticación, permisos sobre pedidos, subida de archivos, importación de puntos de venta, recuperación y confirmación de contraseña, verificación de correo, dashboard, perfil, filtros públicos, miniaturas del catálogo y popup de newsletter.
-- Última ejecución (31 de diciembre de 2026, PHP 8.3 y 8.4): `php artisan test` con **320 pruebas y 2457 aserciones** en verde, más `node --test tests/JavaScript/*.mjs`. GitHub corre todo en cada push a `main` ([tests.yml](.github/workflows/tests.yml)). Con PHP 8.6 fallan por avisos de obsolescencia de las dependencias.
+- Última ejecución (31 de diciembre de 2026, PHP 8.3 y 8.4): `php artisan test` con **328 pruebas y 2522 aserciones** en verde, más `node --test tests/JavaScript/*.mjs`. GitHub corre todo en cada push a `main` ([tests.yml](.github/workflows/tests.yml)). Con PHP 8.6 fallan por avisos de obsolescencia de las dependencias.
 - Además, según la misma documentación: `npm run types`, `npm run build` y chequeo de sintaxis de las vistas Blade compiladas.
 - La configuración de tipos de las páginas Inertia antiguas es permisiva; esas comprobaciones no reemplazan una revisión funcional.
 - No hay CI ni pruebas E2E de navegador versionadas.

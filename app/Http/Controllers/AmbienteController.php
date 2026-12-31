@@ -18,7 +18,7 @@ class AmbienteController extends Controller
 
         if ($request->has('search') && !empty($request->search)) {
             $searchTerm = $request->search;
-            $query->where('name', 'LIKE', '%' . $searchTerm . '%');
+            $query->whereAny(['name_es', 'name_en'], 'LIKE', '%' . $searchTerm . '%');
         }
 
         $ambientes = $query->paginate($perPage);

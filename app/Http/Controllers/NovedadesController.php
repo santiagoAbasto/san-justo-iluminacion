@@ -20,7 +20,7 @@ class NovedadesController extends Controller
 
         if ($request->has('search') && !empty($request->search)) {
             $searchTerm = $request->search;
-            $query->where('name', 'LIKE', '%' . $searchTerm . '%');
+            $query->where('title', 'LIKE', '%' . $searchTerm . '%');
         }
 
         $novedades = $query->paginate($perPage);
